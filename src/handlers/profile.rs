@@ -15,7 +15,7 @@ use crate::{
     ui,
 };
 
-pub const HELP: &str = "Анонимный бот:\n/search — начать поиск\n/next — следующий собеседник\n/stop — завершить диалог\n/nick <ник> — изменить ник\n/tag <тег> — изменить тег\n/bio <текст> — статус\n/saved — сохранённые\n/open <public_id> — открыть сохранённый диалог\n/group [nick|anon] [thread:ID] текст — пост в группу\n/dm <public_id> — пригласить в ЛС\n/profile — моя анонимная карточка\n/menu — главное меню";
+pub const HELP: &str = "Анонимный бот:\n/search — начать поиск\n/next — следующий собеседник\n/stop — завершить диалог\n/nick <ник> — изменить ник\n/tag <тег> — изменить тег\n/bio <текст> — статус\n/saved — сохранённые\n/open <public_id> — открыть сохранённый диалог\n/group [nick|anon] [thread:ID] текст — пост в группу\n/dm <public_id> — пригласить в ЛС\n/groups — каталог групп\n/joingroup <public_id> — заявка в группу\n/grouprequests — заявки для администратора\n/cgroup <public_id> [nick|anon] текст — пост в каталог-группу\n/profile — моя анонимная карточка\n/menu — главное меню";
 
 pub async fn start(
     state: &AppState,

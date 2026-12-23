@@ -4,7 +4,9 @@ use teloxide::{
     types::{CallbackQuery, ChatId, Message},
 };
 
-use super::{callback_chat_id, dialog, ensure_user, group_anon, profile, public_profile, saved};
+use super::{
+    callback_chat_id, catalog, dialog, ensure_user, group_anon, profile, public_profile, saved,
+};
 use crate::{
     db::users::UserRow,
     error::AppError,
@@ -70,6 +72,8 @@ pub async fn callback(state: &AppState, query: &CallbackQuery) -> Result<(), App
         "menu_back" => show_main(state, &user, chat_id).await,
         "menu_search" => dialog::search_for_user(state, &user, chat_id).await,
         "menu_saved" => saved::list_for_user(state, &user, chat_id).await,
+        "menu_groups" => catalog::list_for_user(state, &user, chat_id, None).await,
+        "menu_group_requests" => catalog::requests_for_user(state, &user, chat_id).await,
         "menu_profile" => profile::profile_for_user(state, &user, chat_id).await,
         "menu_settings" => show_settings(state, &user, chat_id).await,
         "menu_help" => profile::help_for_user(state, chat_id).await,

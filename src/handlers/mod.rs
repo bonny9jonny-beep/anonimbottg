@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod callbacks;
+pub mod catalog;
 pub mod commands;
 pub mod dialog;
 pub mod dm_anon;

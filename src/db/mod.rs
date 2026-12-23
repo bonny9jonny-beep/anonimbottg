@@ -7,6 +7,7 @@ use sqlx::{
 
 use crate::error::AppError;
 
+pub mod catalog;
 pub mod dialogs;
 pub mod groups;
 pub mod messages;
@@ -61,6 +62,65 @@ pub async fn connect(database_url: &str) -> Result<Db, AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn sqlite_group_catalog_requests_work() {
+        let pool = match connect("sqlite::memory:").await {
+            Ok(pool) => pool,
+            Err(error) => panic!("failed to connect: {error}"),
+        };
+        let alice = match users::ensure_user(&pool, 3001).await {
+            Ok(user) => user,
+            Err(error) => panic!("failed to create alice: {error}"),
+        };
+        let bob = match users::ensure_user(&pool, 3002).await {
+            Ok(user) => user,
+            Err(error) => panic!("failed to create bob: {error}"),
+        };
+        let group = match catalog::register(
+            &pool,
+            alice.id,
+            -10003,
+            "Test group",
+            Some("Description"),
+            Some("https://t.me/+example"),
+        )
+        .await
+        {
+            Ok(group) => group,
+            Err(error) => panic!("failed to register group: {error}"),
+        };
+        let request = match catalog::create_request(&pool, group.id, bob.id).await {
+            Ok(request) => request,
+            Err(error) => panic!("failed to create request: {error}"),
+        };
+        assert_eq!(request.status, "pending");
+        let approved =
+            match catalog::set_request_status(&pool, request.id, "approved", alice.id).await {
+                Ok(request) => request,
+                Err(error) => panic!("failed to approve request: {error}"),
+            };
+        assert_eq!(approved.status, "approved");
+        let is_approved = catalog::is_approved(&pool, group.id, bob.id).await;
+        assert!(matches!(is_approved, Ok(true)));
+        let members = catalog::approved_members(&pool, group.id).await;
+        assert!(matches!(members, Ok(rows) if rows.len() == 1 && rows[0].id == bob.id));
+
+        let post = match groups::create_catalog_group_post(
+            &pool,
+            bob.id,
+            group.id,
+            -10003,
+            "anonymous",
+            "hello",
+        )
+        .await
+        {
+            Ok(post) => post,
+            Err(error) => panic!("failed to create catalog post: {error}"),
+        };
+        assert_eq!(post.catalog_group_id, Some(group.id));
+    }
 
     #[tokio::test]
     async fn sqlite_dialog_message_and_group_mapping_work() {

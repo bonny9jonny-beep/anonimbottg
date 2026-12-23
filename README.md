@@ -53,6 +53,9 @@ DATABASE_URL=postgres://user:password@host:5432/anon_bot cargo run
 - `/saved`, `/open <public_id>`, `/alias <public_id> <имя>`, `/unsave <public_id>`
 - `/block [public_id]`, `/unblock <public_id>`
 - `/group [nick|anon] [thread:ID] текст` — групповой пост; можно ответить командой на медиа
+- `/groups [поиск]`, `/joingroup <public_id>`, `/grouprequests` — каталог групп и заявки
+- `/registergroup <chat_id> | <title> | <description> | <invite_link>` — регистрация группы (только бот-админ)
+- `/cgroup <public_id> [nick|anon] текст` — пост в одобренную каталог-группу
 - `/dm <public_id>` — анонимное приглашение в ЛС
 - `/ban <public_id>`, `/unban <public_id>`, `/stats`, `/broadcast <текст>` — только для `ADMIN_IDS`
 

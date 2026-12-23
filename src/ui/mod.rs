@@ -7,6 +7,10 @@ pub fn main_keyboard() -> InlineKeyboardMarkup {
             "menu_search",
         )],
         vec![InlineKeyboardButton::callback("Сохранённые", "menu_saved")],
+        vec![
+            InlineKeyboardButton::callback("Группы", "menu_groups"),
+            InlineKeyboardButton::callback("Заявки", "menu_group_requests"),
+        ],
         vec![InlineKeyboardButton::callback(
             "Групповой пост",
             "menu_group",
@@ -73,6 +77,13 @@ pub fn save_request_keyboard(peer_public_id: &str) -> InlineKeyboardMarkup {
     InlineKeyboardMarkup::new(vec![vec![
         InlineKeyboardButton::callback("Принять", format!("save_accept:{peer_public_id}")),
         InlineKeyboardButton::callback("Отклонить", format!("save_decline:{peer_public_id}")),
+    ]])
+}
+
+pub fn group_request_keyboard(request_public_id: &str) -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![vec![
+        InlineKeyboardButton::callback("Одобрить", format!("catalog_approve:{request_public_id}")),
+        InlineKeyboardButton::callback("Отклонить", format!("catalog_reject:{request_public_id}")),
     ]])
 }
 

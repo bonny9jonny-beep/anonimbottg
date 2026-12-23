@@ -16,7 +16,6 @@ use crate::{
     config::Config,
     error::AppError,
     handlers::{callbacks, commands},
-    services::moderation::RateLimiter,
     state::AppState,
 };
 
@@ -29,12 +28,7 @@ async fn main() -> Result<()> {
     let config = Config::from_env()?;
     let database = db::connect(&config.database_url).await?;
     let bot = Bot::new(config.bot_token.as_str().to_owned());
-    let state = Arc::new(AppState {
-        bot: bot.clone(),
-        config,
-        db: database,
-        limiter: RateLimiter::new(),
-    });
+    let state = Arc::new(AppState::new(bot.clone(), config, database));
 
     let handler = dptree::entry()
         .branch(

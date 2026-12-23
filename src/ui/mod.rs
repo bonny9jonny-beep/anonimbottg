@@ -1,5 +1,67 @@
 use teloxide::types::{InlineKeyboardButton, InlineKeyboardMarkup};
 
+pub fn main_keyboard() -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![
+        vec![InlineKeyboardButton::callback(
+            "Поиск собеседника",
+            "menu_search",
+        )],
+        vec![InlineKeyboardButton::callback("Сохранённые", "menu_saved")],
+        vec![InlineKeyboardButton::callback(
+            "Групповой пост",
+            "menu_group",
+        )],
+        vec![
+            InlineKeyboardButton::callback("Мой профиль", "menu_profile"),
+            InlineKeyboardButton::callback("Настройки", "menu_settings"),
+        ],
+        vec![InlineKeyboardButton::callback("Помощь", "menu_help")],
+    ])
+}
+
+pub fn settings_keyboard() -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![
+        vec![InlineKeyboardButton::callback(
+            "Сменить ник",
+            "settings_nick",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "Сменить тег",
+            "settings_tag",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "Сменить статус",
+            "settings_bio",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "Показать Public ID",
+            "settings_public_id",
+        )],
+        vec![InlineKeyboardButton::callback("Назад", "menu_back")],
+    ])
+}
+
+pub fn group_mode_keyboard() -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![
+        vec![InlineKeyboardButton::callback(
+            "Полностью анонимно",
+            "group_mode_anon",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "С моим ником",
+            "group_mode_nick",
+        )],
+        vec![InlineKeyboardButton::callback("Отмена", "menu_back")],
+    ])
+}
+
+pub fn back_keyboard() -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![vec![InlineKeyboardButton::callback(
+        "Назад в меню",
+        "menu_back",
+    )]])
+}
+
 pub fn dialog_keyboard(peer_public_id: &str) -> InlineKeyboardMarkup {
     InlineKeyboardMarkup::new(vec![vec![
         InlineKeyboardButton::callback("Сохранить", format!("save_request:{peer_public_id}")),

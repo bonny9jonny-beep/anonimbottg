@@ -86,11 +86,20 @@ pub async fn list(state: &AppState, message: &Message) -> Result<(), AppError> {
         .from()
         .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
     let user = ensure_user(state, from).await?;
+    list_for_user(state, &user, message.chat.id).await
+}
+
+pub async fn list_for_user(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+) -> Result<(), AppError> {
     let rows = saved::list_mutual(&state.db, user.id).await?;
     if rows.is_empty() {
         state
             .bot
-            .send_message(message.chat.id, "Сохранённый список пуст")
+            .send_message(chat_id, "Сохранённый список пуст")
+            .reply_markup(ui::back_keyboard())
             .await?;
         return Ok(());
     }
@@ -108,7 +117,8 @@ pub async fn list(state: &AppState, message: &Message) -> Result<(), AppError> {
     }
     state
         .bot
-        .send_message(message.chat.id, lines.join("\n\n"))
+        .send_message(chat_id, lines.join("\n\n"))
+        .reply_markup(ui::back_keyboard())
         .await?;
     Ok(())
 }

@@ -2,13 +2,14 @@ use std::sync::Arc;
 
 use teloxide::{prelude::*, utils::command::BotCommands};
 
-use super::{admin, dialog, ensure_user, group_anon, profile, respond_result, saved};
+use super::{admin, dialog, ensure_user, group_anon, menu, profile, respond_result, saved};
 use crate::{error::AppError, state::AppState};
 
 #[derive(BotCommands, Clone, Debug)]
 #[command(rename_rule = "lowercase", description = "Анонимный Telegram-бот")]
 pub enum Command {
     Start,
+    Menu,
     Help,
     Profile,
     Nick,
@@ -41,7 +42,14 @@ pub async fn command(
         return Ok(());
     }
     let chat_id = message.chat.id;
-    let result = dispatch(&state, &message, command).await;
+    let result = async {
+        if let Some(from) = message.from() {
+            let user = ensure_user(&state, from).await?;
+            state.pending.lock().await.remove(&user.id);
+        }
+        dispatch(&state, &message, command).await
+    }
+    .await;
     respond_result(&state, chat_id, result).await
 }
 
@@ -55,6 +63,9 @@ pub async fn private_message(state: Arc<AppState>, message: Message) -> Result<(
             .from()
             .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
         let user = ensure_user(&state, from).await?;
+        if state.pending_action(user.id).await.is_some() {
+            return menu::handle_pending(&state, &user, message.chat.id, message.text()).await;
+        }
         dialog::route(&state, &user, &message).await
     }
     .await;
@@ -65,6 +76,7 @@ async fn dispatch(state: &AppState, message: &Message, command: Command) -> Resu
     let args = super::command_args(message);
     match command {
         Command::Start => profile::start(state, message, args).await,
+        Command::Menu => menu::menu_command(state, message).await,
         Command::Help => profile::help(state, message).await,
         Command::Profile => profile::profile(state, message).await,
         Command::Nick => profile::nick(state, message, args).await,

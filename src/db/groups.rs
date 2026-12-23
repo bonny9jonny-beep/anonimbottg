@@ -16,6 +16,7 @@ pub struct GroupPostRow {
     pub signature_mode: String,
     pub body: Option<String>,
     pub status: String,
+    pub catalog_group_id: Option<i64>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -52,10 +53,38 @@ pub async fn create_group_post(
         .ok_or_else(|| AppError::NotFound("group post".to_owned()))
 }
 
+pub async fn create_catalog_group_post(
+    db: &Db,
+    author_id: i64,
+    catalog_group_id: i64,
+    target_chat_id: i64,
+    signature_mode: &str,
+    body: &str,
+) -> Result<GroupPostRow, AppError> {
+    let public_id = Uuid::new_v4().to_string();
+    sqlx::query(
+        "INSERT INTO group_posts
+            (public_id, author_id, target_chat_id, catalog_group_id, signature_mode, body)
+         VALUES ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(&public_id)
+    .bind(author_id)
+    .bind(target_chat_id)
+    .bind(catalog_group_id)
+    .bind(signature_mode)
+    .bind(body)
+    .execute(db)
+    .await?;
+
+    get_by_public_id(db, &public_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("group post".to_owned()))
+}
+
 pub async fn get_by_public_id(db: &Db, public_id: &str) -> Result<Option<GroupPostRow>, AppError> {
     let post = sqlx::query_as::<_, GroupPostRow>(
         "SELECT id, public_id, author_id, target_chat_id, source_chat_id, source_message_id,
-                group_message_id, thread_id, signature_mode, body, status
+                group_message_id, thread_id, signature_mode, body, status, catalog_group_id
          FROM group_posts WHERE public_id = $1",
     )
     .bind(public_id)
@@ -71,7 +100,7 @@ pub async fn get_by_message(
 ) -> Result<Option<GroupPostRow>, AppError> {
     let post = sqlx::query_as::<_, GroupPostRow>(
         "SELECT id, public_id, author_id, target_chat_id, source_chat_id, source_message_id,
-                group_message_id, thread_id, signature_mode, body, status
+                group_message_id, thread_id, signature_mode, body, status, catalog_group_id
          FROM group_posts WHERE target_chat_id = $1 AND group_message_id = $2",
     )
     .bind(target_chat_id)

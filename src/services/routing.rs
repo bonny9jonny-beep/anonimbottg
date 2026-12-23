@@ -2,7 +2,7 @@ use teloxide::{RequestError, prelude::*, types::MessageId};
 
 use crate::{
     db::{
-        self, dialogs, groups,
+        self, catalog, dialogs, groups,
         messages::{self, MessageMapRow},
         users::{self, UserRow},
     },
@@ -110,7 +110,7 @@ pub async fn publish_group_post(
     };
     let mut request = state
         .bot
-        .send_message(target, text)
+        .send_message(target, text.clone())
         .protect_content(true)
         .reply_markup(ui::group_post_keyboard(&post.public_id));
     if let Some(thread_id) = thread_id {
@@ -119,7 +119,48 @@ pub async fn publish_group_post(
     let sent = request.await?;
     let group_message_id = i64::from(sent.id.0);
     groups::mark_sent(&state.db, post.id, group_message_id).await?;
+    if let Some(catalog_group_id) = post.catalog_group_id {
+        relay_catalog_post(state, post, author, catalog_group_id, &text).await;
+    }
     Ok(group_message_id)
+}
+
+async fn relay_catalog_post(
+    state: &AppState,
+    post: &groups::GroupPostRow,
+    author: &UserRow,
+    catalog_group_id: i64,
+    text: &str,
+) {
+    let Ok(members) = catalog::approved_members(&state.db, catalog_group_id).await else {
+        return;
+    };
+    for member in members {
+        if member.id == author.id {
+            continue;
+        }
+        if let (Some(source_chat_id), Some(source_message_id)) =
+            (post.source_chat_id, post.source_message_id)
+        {
+            if let Ok(message_id) = to_message_id(source_message_id) {
+                let _ = state
+                    .bot
+                    .copy_message(
+                        ChatId(member.telegram_id),
+                        ChatId(source_chat_id),
+                        message_id,
+                    )
+                    .protect_content(true)
+                    .await;
+            }
+        }
+        let _ = state
+            .bot
+            .send_message(ChatId(member.telegram_id), text)
+            .protect_content(true)
+            .reply_markup(ui::group_post_keyboard(&post.public_id))
+            .await;
+    }
 }
 
 pub async fn send_text_with_retry(

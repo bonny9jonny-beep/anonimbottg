@@ -117,15 +117,56 @@ pub async fn create_menu_post(
     signature_mode: &str,
     body: &str,
 ) -> Result<(), AppError> {
+    let target_group_id = state
+        .config
+        .target_group_id
+        .ok_or_else(|| AppError::Config("TARGET_GROUP_ID is not configured".to_owned()))?;
+    create_post_for_target(
+        state,
+        user,
+        chat_id,
+        target_group_id,
+        None,
+        signature_mode,
+        body,
+    )
+    .await
+}
+
+pub async fn create_catalog_post(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+    catalog_group: &crate::db::catalog::GroupCatalogRow,
+    signature_mode: &str,
+    body: &str,
+) -> Result<(), AppError> {
+    create_post_for_target(
+        state,
+        user,
+        chat_id,
+        catalog_group.telegram_chat_id,
+        Some(catalog_group.id),
+        signature_mode,
+        body,
+    )
+    .await
+}
+
+async fn create_post_for_target(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+    target_group_id: i64,
+    catalog_group_id: Option<i64>,
+    signature_mode: &str,
+    body: &str,
+) -> Result<(), AppError> {
     if body.trim().is_empty() {
         return Err(AppError::InvalidInput(
             "Текст группового поста не может быть пустым".to_owned(),
         ));
     }
-    let target_group_id = state
-        .config
-        .target_group_id
-        .ok_or_else(|| AppError::Config("TARGET_GROUP_ID is not configured".to_owned()))?;
     let allowed = state
         .limiter
         .allow(
@@ -141,17 +182,29 @@ pub async fn create_menu_post(
         ));
     }
 
-    let post = groups::create_group_post(
-        &state.db,
-        user.id,
-        target_group_id,
-        None,
-        None,
-        None,
-        signature_mode,
-        Some(body),
-    )
-    .await?;
+    let post = if let Some(catalog_group_id) = catalog_group_id {
+        groups::create_catalog_group_post(
+            &state.db,
+            user.id,
+            catalog_group_id,
+            target_group_id,
+            signature_mode,
+            body,
+        )
+        .await?
+    } else {
+        groups::create_group_post(
+            &state.db,
+            user.id,
+            target_group_id,
+            None,
+            None,
+            None,
+            signature_mode,
+            Some(body),
+        )
+        .await?
+    };
     let preview = format!(
         "Превью группового поста ({}):\n{}",
         if signature_mode == "nick" {
@@ -305,14 +358,14 @@ async fn group_post(state: &AppState, public_id: &str) -> Result<GroupPostRow, A
         .ok_or_else(|| AppError::NotFound("group post".to_owned()))
 }
 
-struct GroupOptions {
-    signature_mode: String,
-    thread_id: Option<i64>,
-    body: String,
+pub(crate) struct GroupOptions {
+    pub(crate) signature_mode: String,
+    pub(crate) thread_id: Option<i64>,
+    pub(crate) body: String,
 }
 
 impl GroupOptions {
-    fn parse(args: Option<&str>) -> Result<Self, AppError> {
+    pub(crate) fn parse(args: Option<&str>) -> Result<Self, AppError> {
         let mut rest = args.unwrap_or_default().trim();
         let mut signature_mode = "anonymous".to_owned();
         if let Some((option, after)) = take_first_word(rest) {

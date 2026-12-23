@@ -3,7 +3,8 @@ use std::sync::Arc;
 use teloxide::prelude::*;
 
 use super::{
-    callback_arg, callback_chat_id, dialog, dm_anon, group_anon, menu, respond_result, saved,
+    callback_arg, callback_chat_id, catalog, dialog, dm_anon, group_anon, menu, respond_result,
+    saved,
 };
 use crate::{error::AppError, state::AppState};
 
@@ -15,6 +16,12 @@ pub async fn callback(state: Arc<AppState>, query: CallbackQuery) -> Result<(), 
 }
 
 async fn dispatch(state: &AppState, query: &CallbackQuery) -> Result<(), AppError> {
+    if let Some(request_id) = callback_arg(query, "catalog_approve:") {
+        return catalog::review_callback(state, query, request_id, true).await;
+    }
+    if let Some(request_id) = callback_arg(query, "catalog_reject:") {
+        return catalog::review_callback(state, query, request_id, false).await;
+    }
     if let Some(data) = query.data.as_deref() {
         if data.starts_with("menu_")
             || data.starts_with("settings_")

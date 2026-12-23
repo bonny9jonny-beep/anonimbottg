@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use teloxide::{prelude::*, utils::command::BotCommands};
 
-use super::{admin, dialog, ensure_user, group_anon, menu, profile, respond_result, saved};
+use super::{
+    admin, catalog, dialog, ensure_user, group_anon, menu, profile, respond_result, saved,
+};
 use crate::{error::AppError, state::AppState};
 
 #[derive(BotCommands, Clone, Debug)]
@@ -26,6 +28,11 @@ pub enum Command {
     Block,
     Unblock,
     Group,
+    Groups,
+    JoinGroup,
+    RegisterGroup,
+    GroupRequests,
+    Cgroup,
     Dm,
     Ban,
     Unban,
@@ -93,6 +100,11 @@ async fn dispatch(state: &AppState, message: &Message, command: Command) -> Resu
         Command::Block => dialog::block(state, message, args).await,
         Command::Unblock => dialog::unblock(state, message, args).await,
         Command::Group => group_anon::create(state, message, args).await,
+        Command::Groups => catalog::list(state, message, args).await,
+        Command::JoinGroup => catalog::join(state, message, args).await,
+        Command::RegisterGroup => catalog::register(state, message, args).await,
+        Command::GroupRequests => catalog::requests(state, message).await,
+        Command::Cgroup => catalog::post(state, message, args).await,
         Command::Dm => dm_command(state, message, args).await,
         Command::Ban => admin::ban(state, message, args).await,
         Command::Unban => admin::unban(state, message, args).await,

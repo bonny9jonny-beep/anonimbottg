@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="780" viewBox="0 0 920 780">
+  <rect width="920" height="780" fill="#111827"/>
+  <text x="30" y="42" fill="#f9fafb" font-family="sans-serif" font-size="24" font-weight="bold">Макет интерфейса бота</text>
+  <text x="30" y="70" fill="#9ca3af" font-family="sans-serif" font-size="15">Схема меню, не скриншот Telegram</text>
+
+  <rect x="30" y="100" width="400" height="630" rx="28" fill="#1f2937" stroke="#4b5563" stroke-width="2"/>
+  <text x="60" y="150" fill="#f9fafb" font-family="sans-serif" font-size="22" font-weight="bold">Главное меню</text>
+  <text x="60" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Выберите действие:</text>
+
+  <rect x="60" y="210" width="340" height="52" rx="12" fill="#2563eb"/>
+  <text x="230" y="243" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Поиск собеседника</text>
+  <rect x="60" y="276" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="230" y="309" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Сохранённые</text>
+  <rect x="60" y="342" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="230" y="375" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Групповой пост</text>
+  <rect x="60" y="408" width="165" height="52" rx="12" fill="#374151"/>
+  <text x="142" y="441" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Мой профиль</text>
+  <rect x="235" y="408" width="165" height="52" rx="12" fill="#374151"/>
+  <text x="317" y="441" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Настройки</text>
+  <rect x="60" y="474" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="230" y="507" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Помощь</text>
+
+  <rect x="490" y="100" width="400" height="630" rx="28" fill="#1f2937" stroke="#4b5563" stroke-width="2"/>
+  <text x="520" y="150" fill="#f9fafb" font-family="sans-serif" font-size="22" font-weight="bold">Настройки</text>
+  <text x="520" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Ник и тег можно сменить кнопками:</text>
+
+  <rect x="520" y="210" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="690" y="243" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Сменить ник</text>
+  <rect x="520" y="276" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="690" y="309" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Сменить тег</text>
+  <rect x="520" y="342" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="690" y="375" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Сменить статус</text>
+  <rect x="520" y="408" width="340" height="52" rx="12" fill="#374151"/>
+  <text x="690" y="441" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Показать Public ID</text>
+  <rect x="520" y="474" width="340" height="52" rx="12" fill="#6b7280"/>
+  <text x="690" y="507" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Назад</text>
+
+  <text x="520" y="580" fill="#9ca3af" font-family="sans-serif" font-size="15">После выбора действия бот попросит</text>
+  <text x="520" y="605" fill="#9ca3af" font-family="sans-serif" font-size="15">ввести новое значение текстом.</text>
+</svg>

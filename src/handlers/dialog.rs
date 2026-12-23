@@ -22,11 +22,19 @@ pub async fn search(state: &AppState, message: &Message) -> Result<(), AppError>
         .from()
         .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
     let user = ensure_user(state, from).await?;
+    search_for_user(state, &user, message.chat.id).await
+}
+
+pub async fn search_for_user(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+) -> Result<(), AppError> {
     let result = matchmaking::join(state, user.id).await?;
     if !result.matched {
         state
             .bot
-            .send_message(message.chat.id, "Вы добавлены в очередь поиска")
+            .send_message(chat_id, "Вы добавлены в очередь поиска")
             .await?;
         return Ok(());
     }
@@ -34,7 +42,7 @@ pub async fn search(state: &AppState, message: &Message) -> Result<(), AppError>
     let session = result
         .session
         .ok_or_else(|| AppError::NotFound("dialog session".to_owned()))?;
-    notify_dialog_started(state, &session, &user).await
+    notify_dialog_started(state, &session, user).await
 }
 
 pub async fn next(state: &AppState, message: &Message) -> Result<(), AppError> {
@@ -42,8 +50,16 @@ pub async fn next(state: &AppState, message: &Message) -> Result<(), AppError> {
         .from()
         .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
     let user = ensure_user(state, from).await?;
+    next_for_user(state, &user, message.chat.id).await
+}
+
+pub async fn next_for_user(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+) -> Result<(), AppError> {
     matchmaking::stop(state, user.id).await?;
-    search(state, message).await
+    search_for_user(state, user, chat_id).await
 }
 
 pub async fn stop(state: &AppState, message: &Message) -> Result<(), AppError> {
@@ -51,10 +67,18 @@ pub async fn stop(state: &AppState, message: &Message) -> Result<(), AppError> {
         .from()
         .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
     let user = ensure_user(state, from).await?;
+    stop_for_user(state, &user, message.chat.id).await
+}
+
+pub async fn stop_for_user(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+) -> Result<(), AppError> {
     matchmaking::stop(state, user.id).await?;
     state
         .bot
-        .send_message(message.chat.id, "Поиск и диалог остановлены")
+        .send_message(chat_id, "Поиск и диалог остановлены")
         .await?;
     Ok(())
 }
@@ -114,8 +138,12 @@ pub async fn save(state: &AppState, message: &Message) -> Result<(), AppError> {
         .from()
         .ok_or_else(|| AppError::InvalidInput("sender is required".to_owned()))?;
     let user = ensure_user(state, from).await?;
+    save_for_user(state, &user).await
+}
+
+pub async fn save_for_user(state: &AppState, user: &UserRow) -> Result<(), AppError> {
     let peer = active_peer(state, user.id).await?;
-    super::saved::request_between(state, &user, &peer).await
+    super::saved::request_between(state, user, &peer).await
 }
 
 pub async fn block(

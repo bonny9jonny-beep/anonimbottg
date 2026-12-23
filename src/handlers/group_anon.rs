@@ -8,7 +8,12 @@ use teloxide::{
 
 use super::{callback_chat_id, ensure_user, public_profile};
 use crate::{
-    db::{dialogs, groups, groups::GroupPostRow, moderation, users},
+    db::{
+        dialogs, groups,
+        groups::GroupPostRow,
+        moderation,
+        users::{self, UserRow},
+    },
     error::AppError,
     services::routing,
     state::AppState,
@@ -100,6 +105,65 @@ pub async fn create(
     state
         .bot
         .send_message(message.chat.id, preview)
+        .reply_markup(ui::group_preview_keyboard(&post.public_id))
+        .await?;
+    Ok(())
+}
+
+pub async fn create_menu_post(
+    state: &AppState,
+    user: &UserRow,
+    chat_id: ChatId,
+    signature_mode: &str,
+    body: &str,
+) -> Result<(), AppError> {
+    if body.trim().is_empty() {
+        return Err(AppError::InvalidInput(
+            "Текст группового поста не может быть пустым".to_owned(),
+        ));
+    }
+    let target_group_id = state
+        .config
+        .target_group_id
+        .ok_or_else(|| AppError::Config("TARGET_GROUP_ID is not configured".to_owned()))?;
+    let allowed = state
+        .limiter
+        .allow(
+            "group_post",
+            user.id,
+            state.config.rate_limit_posts_per_minute,
+            Duration::from_secs(60),
+        )
+        .await;
+    if !allowed {
+        return Err(AppError::RateLimited(
+            "Слишком частые групповые посты".to_owned(),
+        ));
+    }
+
+    let post = groups::create_group_post(
+        &state.db,
+        user.id,
+        target_group_id,
+        None,
+        None,
+        None,
+        signature_mode,
+        Some(body),
+    )
+    .await?;
+    let preview = format!(
+        "Превью группового поста ({}):\n{}",
+        if signature_mode == "nick" {
+            "подпись моим ником"
+        } else {
+            "полностью анонимно"
+        },
+        body
+    );
+    state
+        .bot
+        .send_message(chat_id, preview)
         .reply_markup(ui::group_preview_keyboard(&post.public_id))
         .await?;
     Ok(())

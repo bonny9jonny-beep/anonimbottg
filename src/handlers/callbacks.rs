@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use teloxide::prelude::*;
 
-use super::{callback_arg, callback_chat_id, dialog, dm_anon, group_anon, respond_result, saved};
+use super::{
+    callback_arg, callback_chat_id, dialog, dm_anon, group_anon, menu, respond_result, saved,
+};
 use crate::{error::AppError, state::AppState};
 
 pub async fn callback(state: Arc<AppState>, query: CallbackQuery) -> Result<(), AppError> {
@@ -13,6 +15,14 @@ pub async fn callback(state: Arc<AppState>, query: CallbackQuery) -> Result<(), 
 }
 
 async fn dispatch(state: &AppState, query: &CallbackQuery) -> Result<(), AppError> {
+    if let Some(data) = query.data.as_deref() {
+        if data.starts_with("menu_")
+            || data.starts_with("settings_")
+            || data.starts_with("group_mode_")
+        {
+            return menu::callback(state, query).await;
+        }
+    }
     if let Some(public_id) = callback_arg(query, "save_request:") {
         return saved::save_request_callback(state, query, public_id).await;
     }

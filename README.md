@@ -1,16 +1,16 @@
 # Anon bottg
 
-Отдельный Rust-проект для анонимного общения через Telegram-бота.
+Отдельный Rust-проект для анонимного общения через Telegram-бота. Пользователи могут общаться через внутреннего ника/тега, сохранять друг друга во внутренней адресной книге и публиковать анонимные посты в собственных группах и каналах.
 
-С простой инструкцией для запуска начинаите с [`START_HERE.md`](START_HERE.md). Он не обменивает реальные контакты: собеседники видят только внутренний ник, тег и public UUID. Реальный `telegram_id` хранится только для приватного маршрута бота и никогда не попадает в callback data, публичные карточки или логи обработчиков.
+С простой инструкцией для запуска начинайте с [`START_HERE.md`](START_HERE.md). Реальные контакты не обмениваются: собеседники видят только внутренний ник, тег и public UUID. Реальный `telegram_id` используется только для приватного маршрута бота и не попадает в callback data, deep links, публичные карточки или логи обработчиков.
 
 ## Архитектура
 
-- `src/main.rs` — `tokio`, `tracing`, пул `sqlx::AnyPool`, `teloxide::Dispatcher` и `dptree`.
-- `src/config.rs` — токен, `DATABASE_URL`, целевая группа, администраторы и лимиты.
+- `src/main.rs` — `tokio`, `tracing`, пул `sqlx::AnyPool`, `teloxide::Dispatcher` и `dptree`, включая `my_chat_member`.
+- `src/config.rs` — токен, `DATABASE_URL`, необязательный общий `TARGET_GROUP_ID`, администраторы и лимиты.
 - `src/db/` — репозитории и миграции. SQLite — по умолчанию; для Postgres есть отдельная миграция.
-- `src/handlers/` — команды, профиль, saved peers, диалоги, групповые посты, DM-ссылки, callbacks и администратор.
-- `src/services/` — matchmaking, rate-limit, валидация ников и маршрутизация сообщений.
+- `src/handlers/` — команды, профиль, saved peers, диалоги, managed groups/channels, catalog, групповые посты, DM-ссылки, callbacks и administrator.
+- `src/services/` — matchmaking, rate-limit, валидация ников, deep links и маршрутизация сообщений.
 - `src/ui/` — inline-клавиатуры с public ID/tokens вместо реальных ID.
 
 ### Идентичность и сохранение
@@ -25,15 +25,25 @@
 
 Текст, фото, видео, голосовые и стикеры копируются через `copy_message` с `protect_content`. `anon_messages` хранит обе пары `(chat_id, message_id)`: исходную и скопированную. При reply бот находит запись по chat/message ID получателя и использует противоположный message ID как цель reply. Запись также проверяется по `dialog_id` и участнику.
 
-Групповой пост проходит preview -> confirm. Режим `nick` подписывает «ник [@тег]», режим `anon` скрывает даже этот alias. Для медиа исходное сообщение копируется, а служебное сообщение с кнопками создаётся отдельно. `group_posts.target_chat_id` и `group_message_id` позволяют сопоставить callback с постом; callback data содержит только public ID.
+Групповой пост проходит preview -> confirm. Режим `nick` добавляет `👤 Автор: ник [@тег]`, режим `anon` показывает `🥷 Аноним`. Для медиа исходное сообщение копируется с caption и inline-клавиатурой. `group_posts.target_chat_id` и `group_message_id` позволяют сопоставить callback с постом; callback data содержит только public ID.
 
 DM-приглашение — одноразовый `dm_links.token` и deep link `https://t.me/<bot>?start=to_<token>`. Получатель видит alias отправителя и кнопки «Ответить», «Сохранить», «Заблокировать», «Репорт».
+
+### Собственные группы и каналы
+
+При добавлении бота в группу, супергруппу или канал `my_chat_member` регистрирует чат в `managed_chats`, назначает пользователя, который добавил бота, владельцем и записывает роль `owner` в `chat_members_access`. Если бота удалили или заблокировали, чат деактивируется. Переход группы в супергруппу обновляет `chat_id` без потери настроек.
+
+`/groups` показывает активные чаты пользователя и отмечает текущий ✅. Владелец может выбрать режим подписи, включить/выключить кнопку ЛС, задать тему форума, создать одноразовую ссылку для соавтора и отвязать чат. Соавтор получает роль `poster` и может публиковать через `/post`.
+
+`/group` и `/post` поддерживают выбор чата, preview, переключатели подписи, кнопки ЛС и видимости профиля автора. Под постом добавляется URL `https://t.me/<bot>?start=p_<post_public_id>`; он содержит только публичный UUID поста. При `show_alias = false` deep-link показывает «Анонимный автор поста» без ника. Ответы идут через существующий анонимный приватный диалог с сохранением, блокировкой и репортом.
+
+Старый каталог групп сохранён: `/catalog`, `/joingroup`, `/grouprequests`, `/cgroup` и `/registergroup`.
 
 ## Запуск
 
 ```bash
 cp .env.example .env
-# заполните BOT_TOKEN, TARGET_GROUP_ID и ADMIN_IDS
+# заполните BOT_TOKEN и ADMIN_IDS; TARGET_GROUP_ID необязателен
 cargo run
 ```
 
@@ -43,7 +53,9 @@ SQLite создаёт `anon_bot.db`, включает `WAL`, `foreign_keys` и `
 DATABASE_URL=postgres://user:password@host:5432/anon_bot cargo run
 ```
 
-Миграции выбираются по схеме URL: `migrations/sqlite` или `migrations/postgres`.
+Миграции выбираются по схеме URL: `migrations/sqlite` или `migrations/postgres`. В SQLite флаги хранятся как `INTEGER` из-за ограничения SQLx `Any`; в Postgres используются `BOOLEAN`. Чтение выполняется через `CAST(... AS INTEGER)`.
+
+**BotFather:** включите **Bot Settings → Allow Groups → Turn groups on**, иначе кнопки подключения групп могут не работать. Для канала боту нужно право `post_messages`; для группы — право отправки сообщений.
 
 ## Команды
 
@@ -52,29 +64,31 @@ DATABASE_URL=postgres://user:password@host:5432/anon_bot cargo run
 - `/search`, `/next`, `/stop`, `/save`
 - `/saved`, `/open <public_id>`, `/alias <public_id> <имя>`, `/unsave <public_id>`
 - `/block [public_id]`, `/unblock <public_id>`
-- `/group [nick|anon] [thread:ID] текст` — групповой пост; можно ответить командой на медиа
-- `/groups [поиск]`, `/joingroup <public_id>`, `/grouprequests` — каталог групп и заявки
-- `/registergroup <chat_id> | <title> | <description> | <invite_link>` — регистрация группы (только бот-админ)
-- `/cgroup <public_id> [nick|anon] текст` — пост в одобренную каталог-группу
+- `/groups` — мои подключенные группы и каналы
+- `/post [nick|anon] [thread:ID] текст` (алиас `/group`) — пост в выбранный чат
+- `/catalog [поиск]`, `/joingroup <public_id>`, `/grouprequests` — старый каталог и заявки
+- `/registergroup <chat_id> | <title> | <description> | <invite_link>` — регистрация catalog-группы (только бот-админ)
+- `/cgroup <public_id> [nick|anon] текст` — пост в одобренную catalog-группу
 - `/dm <public_id>` — анонимное приглашение в ЛС
 - `/ban <public_id>`, `/unban <public_id>`, `/stats`, `/broadcast <текст>` — только для `ADMIN_IDS`
 
 ## Проверки
 
 ```bash
+cargo fmt --all
 cargo check
 cargo test
 ```
 
-Тесты покрывают валидацию ников, разбор group options, двусторонний reply mapping, применение SQLite-миграций и переход saved peer в `mutual`.
+Тесты покрывают валидацию ников, разбор group options, двусторонний reply mapping, SQLite-миграции, managed-chat roles/invites/settings, миграцию `chat_id`, public deep links и форматирование подписи без реального username.
 
 ## Нюансы teloxide и SQLx
 
-- В teloxide 0.12 `MessageId` — это `i32`, уникальный внутри chat. `copy_message(target, source, message_id)` возвращает новый `MessageId`; его нужно сохранить вместе с target chat ID. Для reply в этой версии используется setter `reply_to_message_id`; в новых версиях teloxide аналогичная возможность называется `ReplyParameters`.
+- В teloxide 0.12 `MessageId` — это `i32`, уникальный внутри chat. `copy_message(target, source, message_id)` возвращает новый `MessageId`; его нужно сохранить вместе с target chat ID. Для reply в этой версии используется setter `reply_to_message_id`.
 - `message_thread_id` в этой версии имеет тип `i32`. Он передаётся и в `copy_message`, и в `send_message` для forum topic. В БД ID хранится как `BIGINT`, перед приведением выполняется checked conversion.
-- Flood control приходит как `RequestError::RetryAfter(Duration)` (также доступен `retry_after()`). `send_text_with_retry` спит указанное время и повторяет ограниченное число попыток. Для mass broadcast нужна очередь с backoff, jitter и обработкой `BotBlocked` отдельно от остальных ошибок.
+- Flood control приходит как `RequestError::RetryAfter(Duration)`. `send_text_with_retry` спит указанное время и повторяет ограниченное число попыток. `RequestError::MigrateToChatId` обновляет managed-chat binding и повторяет публикацию один раз.
 - SQL в репозиториях использует нативные `$1`, `$2`, …: Postgres понимает их напрямую, SQLite поддерживает числовые `$NNN`-параметры. Не смешивайте `?` и `$N` в одних запросах.
-- SQLite PRAGMA выполняются в `after_connect`, поэтому `busy_timeout` действует на каждом connection, а не только на первом. `sqlite::memory:` использует один connection, иначе каждая connection видит свою базу.
+- SQLite PRAGMA выполняются в `after_connect`, поэтому `busy_timeout` действует на каждом connection. `sqlite::memory:` использует один connection.
 
 ## Production checklist
 

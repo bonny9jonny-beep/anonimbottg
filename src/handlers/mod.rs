@@ -5,6 +5,7 @@ pub mod commands;
 pub mod dialog;
 pub mod dm_anon;
 pub mod group_anon;
+pub mod managed;
 pub mod menu;
 pub mod profile;
 pub mod saved;

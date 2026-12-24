@@ -236,7 +236,7 @@ pub async fn is_approved(db: &Db, group_id: i64, user_id: i64) -> Result<bool, A
 
 pub async fn approved_members(db: &Db, group_id: i64) -> Result<Vec<UserRow>, AppError> {
     let members = sqlx::query_as::<_, UserRow>(
-        "SELECT u.id, u.telegram_id, u.public_id, u.nickname, u.tag, u.bio
+        "SELECT u.id, u.telegram_id, u.public_id, u.nickname, u.tag, u.bio, u.active_managed_chat_id
          FROM users u
          JOIN group_join_requests r ON r.user_id = u.id
          WHERE r.group_id = $1 AND r.status = 'approved'",

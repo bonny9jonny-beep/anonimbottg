@@ -3,8 +3,8 @@ use std::sync::Arc;
 use teloxide::prelude::*;
 
 use super::{
-    callback_arg, callback_chat_id, catalog, dialog, dm_anon, group_anon, menu, respond_result,
-    saved,
+    callback_arg, callback_chat_id, catalog, dialog, dm_anon, group_anon, managed, menu,
+    respond_result, saved,
 };
 use crate::{error::AppError, state::AppState};
 
@@ -23,6 +23,54 @@ async fn dispatch(state: &AppState, query: &CallbackQuery) -> Result<(), AppErro
         return catalog::review_callback(state, query, request_id, false).await;
     }
     if let Some(data) = query.data.as_deref() {
+        if let Some(public_id) = data.strip_prefix("post_pick:") {
+            return group_anon::select_chat_callback(state, query, public_id).await;
+        }
+        if data == "post_draft_cancel" {
+            return group_anon::cancel_draft_callback(state, query).await;
+        }
+        if let Some(rest) = data.strip_prefix("post_mode:") {
+            let (public_id, value) = rest
+                .split_once(':')
+                .ok_or_else(|| AppError::InvalidInput("invalid callback data".to_owned()))?;
+            let is_nick = parse_callback_flag(value)?;
+            return group_anon::preview_toggle_callback(
+                state,
+                query,
+                public_id,
+                group_anon::PreviewToggle::Signature(is_nick),
+            )
+            .await;
+        }
+        if let Some(rest) = data.strip_prefix("post_dm:") {
+            let (public_id, value) = rest
+                .split_once(':')
+                .ok_or_else(|| AppError::InvalidInput("invalid callback data".to_owned()))?;
+            let allowed = parse_callback_flag(value)?;
+            return group_anon::preview_toggle_callback(
+                state,
+                query,
+                public_id,
+                group_anon::PreviewToggle::DirectMessage(allowed),
+            )
+            .await;
+        }
+        if let Some(rest) = data.strip_prefix("post_alias:") {
+            let (public_id, value) = rest
+                .split_once(':')
+                .ok_or_else(|| AppError::InvalidInput("invalid callback data".to_owned()))?;
+            let show = parse_callback_flag(value)?;
+            return group_anon::preview_toggle_callback(
+                state,
+                query,
+                public_id,
+                group_anon::PreviewToggle::Alias(show),
+            )
+            .await;
+        }
+        if data.starts_with("mc_") || data.starts_with("post_") {
+            return managed::callback(state, query).await;
+        }
         if data.starts_with("menu_")
             || data.starts_with("settings_")
             || data.starts_with("group_mode_")
@@ -70,4 +118,12 @@ async fn dispatch(state: &AppState, query: &CallbackQuery) -> Result<(), AppErro
         return dm_anon::report_callback(state, query, token).await;
     }
     Ok(())
+}
+
+fn parse_callback_flag(value: &str) -> Result<bool, AppError> {
+    match value {
+        "0" => Ok(false),
+        "1" => Ok(true),
+        _ => Err(AppError::InvalidInput("invalid callback value".to_owned())),
+    }
 }

@@ -2,11 +2,12 @@ use teloxide::{RequestError, prelude::*, types::MessageId};
 
 use crate::{
     db::{
-        self, catalog, dialogs, groups,
+        self, catalog, dialogs, groups, managed_chats,
         messages::{self, MessageMapRow},
         users::{self, UserRow},
     },
     error::AppError,
+    services::links,
     state::AppState,
     ui,
 };
@@ -68,7 +69,34 @@ pub async fn route_private_message(
     Ok(RouteOutcome::Routed)
 }
 
+pub fn format_post_text(nickname: &str, tag: &str, signature_mode: &str, body: &str) -> String {
+    let signature = if signature_mode == "nick" {
+        format!("👤 Автор: {nickname} [@{tag}]")
+    } else {
+        "🥷 Аноним".to_owned()
+    };
+    format!("{body}\n\n{signature}")
+}
+
 pub async fn publish_group_post(
+    state: &AppState,
+    post: &groups::GroupPostRow,
+    author: &UserRow,
+) -> Result<i64, AppError> {
+    let result = publish_group_post_once(state, post, author).await;
+    match result {
+        Err(AppError::Telegram(RequestError::MigrateToChatId(new_chat_id))) => {
+            managed_chats::migrate_chat_id(&state.db, post.target_chat_id, new_chat_id).await?;
+            let updated = groups::get_by_post_public_id(&state.db, &post.post_public_id)
+                .await?
+                .ok_or_else(|| AppError::NotFound("group post".to_owned()))?;
+            publish_group_post_once(state, &updated, author).await
+        }
+        other => other,
+    }
+}
+
+async fn publish_group_post_once(
     state: &AppState,
     post: &groups::GroupPostRow,
     author: &UserRow,
@@ -76,11 +104,35 @@ pub async fn publish_group_post(
     if post.status != "pending" {
         return Err(AppError::Conflict("group post is not pending".to_owned()));
     }
+    if let Some(managed_chat_id) = post.managed_chat_id {
+        let chat = managed_chats::get_by_id(&state.db, managed_chat_id).await?;
+        match chat {
+            Some(chat) if chat.is_active == 1 => {}
+            _ => {
+                return Err(AppError::Conflict(
+                    "managed chat is disconnected".to_owned(),
+                ));
+            }
+        }
+    }
     let thread_id = post.thread_id.map(to_thread_id).transpose()?;
     let target = ChatId(post.target_chat_id);
-    let has_source = post.source_chat_id.is_some() && post.source_message_id.is_some();
+    let body = post.body.clone().unwrap_or_else(|| {
+        if post.source_chat_id.is_some() {
+            "[медиа]".to_owned()
+        } else {
+            "[пустое сообщение]".to_owned()
+        }
+    });
+    let text = format_post_text(&author.nickname, &author.tag, &post.signature_mode, &body);
+    let contact_url = if post.allow_dm == 1 {
+        Some(links::start_link_for_state(state, &format!("p_{}", post.post_public_id)).await?)
+    } else {
+        None
+    };
+    let keyboard = ui::managed_group_post_keyboard(&post.post_public_id, contact_url)?;
 
-    if let (Some(source_chat_id), Some(source_message_id)) =
+    let group_message_id = if let (Some(source_chat_id), Some(source_message_id)) =
         (post.source_chat_id, post.source_message_id)
     {
         let mut request = state
@@ -90,34 +142,24 @@ pub async fn publish_group_post(
                 ChatId(source_chat_id),
                 to_message_id(source_message_id)?,
             )
-            .protect_content(true);
+            .protect_content(true)
+            .caption(text.clone())
+            .reply_markup(keyboard);
         if let Some(thread_id) = thread_id {
             request = request.message_thread_id(thread_id);
         }
-        request.await?;
-    }
-
-    let body = if has_source {
-        "[медиа]".to_owned()
+        i64::from(request.await?.0)
     } else {
-        post.body
-            .clone()
-            .unwrap_or_else(|| "[пустое сообщение]".to_owned())
+        let mut request = state
+            .bot
+            .send_message(target, text.clone())
+            .protect_content(true)
+            .reply_markup(keyboard);
+        if let Some(thread_id) = thread_id {
+            request = request.message_thread_id(thread_id);
+        }
+        i64::from(request.await?.id.0)
     };
-    let text = match post.signature_mode.as_str() {
-        "nick" => format!("«{} [@{}]»: {body}", author.nickname, author.tag),
-        _ => format!("Анонимно: {body}"),
-    };
-    let mut request = state
-        .bot
-        .send_message(target, text.clone())
-        .protect_content(true)
-        .reply_markup(ui::group_post_keyboard(&post.public_id));
-    if let Some(thread_id) = thread_id {
-        request = request.message_thread_id(thread_id);
-    }
-    let sent = request.await?;
-    let group_message_id = i64::from(sent.id.0);
     groups::mark_sent(&state.db, post.id, group_message_id).await?;
     if let Some(catalog_group_id) = post.catalog_group_id {
         relay_catalog_post(state, post, author, catalog_group_id, &text).await;
@@ -154,12 +196,40 @@ async fn relay_catalog_post(
                     .await;
             }
         }
+        let keyboard = ui::group_post_keyboard(&post.public_id);
         let _ = state
             .bot
             .send_message(ChatId(member.telegram_id), text)
             .protect_content(true)
-            .reply_markup(ui::group_post_keyboard(&post.public_id))
+            .reply_markup(keyboard)
             .await;
+    }
+}
+
+pub fn publish_error_message(error: &AppError) -> String {
+    match error {
+        AppError::Telegram(RequestError::Api(api)) => match api {
+            teloxide::ApiError::ChatNotFound => {
+                "Бот не найден в чате. Подключите чат заново через /groups.".to_owned()
+            }
+            teloxide::ApiError::NotEnoughRightsToPostMessages => {
+                "У бота нет права публиковать сообщения в канале.".to_owned()
+            }
+            teloxide::ApiError::BotKicked | teloxide::ApiError::BotKickedFromSupergroup => {
+                "Бот удалён или заблокирован в чате.".to_owned()
+            }
+            teloxide::ApiError::CantInitiateConversation => {
+                "Не удалось написать пользователю. Попросите его нажать «Старт».".to_owned()
+            }
+            _ => "Telegram не позволил отправить пост. Проверьте права бота в чате.".to_owned(),
+        },
+        AppError::Telegram(RequestError::MigrateToChatId(_)) => {
+            "Группа стала супергруппой. Повторите публикацию.".to_owned()
+        }
+        AppError::Telegram(RequestError::RetryAfter(_)) => {
+            "Telegram временно ограничил отправку. Попробуйте через минуту.".to_owned()
+        }
+        _ => "Не удалось опубликовать пост. Проверьте права бота и настройки чата.".to_owned(),
     }
 }
 
@@ -248,5 +318,22 @@ mod tests {
         assert_eq!(target_from_map(&row, 100, 1000), Some(2000));
         assert_eq!(target_from_map(&row, 200, 2000), Some(1000));
         assert_eq!(target_from_map(&row, 200, 1000), None);
+    }
+
+    #[test]
+    fn post_signature_uses_only_internal_alias() {
+        let text = format_post_text("vortex", "tag_09", "nick", "hello");
+        assert!(text.contains("👤 Автор: vortex [@tag_09]"));
+        assert!(!text.contains("real_username"));
+        let anonymous = format_post_text("vortex", "tag_09", "anonymous", "hello");
+        assert!(anonymous.contains("🥷 Аноним"));
+        assert!(!anonymous.contains("vortex"));
+    }
+
+    #[test]
+    fn deep_link_contains_only_public_post_token() {
+        let link = links::start_link("example_bot", "p_01fd06da-0d59-4bd6-89b1-6b744c9520dd");
+        assert!(link.contains("start=p_01fd06da"));
+        assert!(!link.contains("telegram_id"));
     }
 }

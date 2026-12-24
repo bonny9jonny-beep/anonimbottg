@@ -3,7 +3,7 @@ use std::sync::Arc;
 use teloxide::{prelude::*, utils::command::BotCommands};
 
 use super::{
-    admin, catalog, dialog, ensure_user, group_anon, menu, profile, respond_result, saved,
+    admin, catalog, dialog, ensure_user, group_anon, managed, menu, profile, respond_result, saved,
 };
 use crate::{error::AppError, state::AppState};
 
@@ -28,7 +28,9 @@ pub enum Command {
     Block,
     Unblock,
     Group,
+    Post,
     Groups,
+    Catalog,
     JoinGroup,
     RegisterGroup,
     GroupRequests,
@@ -53,6 +55,7 @@ pub async fn command(
         if let Some(from) = message.from() {
             let user = ensure_user(&state, from).await?;
             state.pending.lock().await.remove(&user.id);
+            state.post_drafts.lock().await.remove(&user.id);
         }
         dispatch(&state, &message, command).await
     }
@@ -61,6 +64,9 @@ pub async fn command(
 }
 
 pub async fn private_message(state: Arc<AppState>, message: Message) -> Result<(), AppError> {
+    if managed::migrate_message(&state, &message).await? {
+        return Ok(());
+    }
     if !message.chat.is_private() {
         return Ok(());
     }
@@ -99,8 +105,9 @@ async fn dispatch(state: &AppState, message: &Message, command: Command) -> Resu
         Command::Alias => saved::alias(state, message, args).await,
         Command::Block => dialog::block(state, message, args).await,
         Command::Unblock => dialog::unblock(state, message, args).await,
-        Command::Group => group_anon::create(state, message, args).await,
-        Command::Groups => catalog::list(state, message, args).await,
+        Command::Group | Command::Post => group_anon::create(state, message, args).await,
+        Command::Groups => managed::list(state, message).await,
+        Command::Catalog => catalog::list(state, message, args).await,
         Command::JoinGroup => catalog::join(state, message, args).await,
         Command::RegisterGroup => catalog::register(state, message, args).await,
         Command::GroupRequests => catalog::requests(state, message).await,

@@ -2,6 +2,31 @@ use teloxide::types::{InlineKeyboardButton, InlineKeyboardMarkup};
 
 use crate::error::AppError;
 
+pub fn simple_keyboard() -> InlineKeyboardMarkup {
+    InlineKeyboardMarkup::new(vec![
+        vec![InlineKeyboardButton::callback(
+            "💬 Найти собеседника",
+            "menu_search",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "❤️ Сохранённые",
+            "menu_saved",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "📢 Анонимный пост",
+            "group_mode_anon",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "ℹ️ Как это работает",
+            "menu_tutorial",
+        )],
+        vec![InlineKeyboardButton::callback(
+            "⚙️ Дополнительно",
+            "menu_more",
+        )],
+    ])
+}
+
 pub fn main_keyboard() -> InlineKeyboardMarkup {
     InlineKeyboardMarkup::new(vec![
         vec![InlineKeyboardButton::callback(
@@ -25,7 +50,14 @@ pub fn main_keyboard() -> InlineKeyboardMarkup {
             InlineKeyboardButton::callback("Мой профиль", "menu_profile"),
             InlineKeyboardButton::callback("Настройки", "menu_settings"),
         ],
-        vec![InlineKeyboardButton::callback("Помощь", "menu_help")],
+        vec![
+            InlineKeyboardButton::callback("Как это работает", "menu_tutorial"),
+            InlineKeyboardButton::callback("Помощь", "menu_help"),
+        ],
+        vec![InlineKeyboardButton::callback(
+            "← Простое меню",
+            "menu_simple",
+        )],
     ])
 }
 
@@ -282,4 +314,30 @@ fn url_button(text: &str, value: &str) -> Result<InlineKeyboardButton, AppError>
         .parse()
         .map_err(|_| AppError::InvalidInput("invalid Telegram URL".to_owned()))?;
     Ok(InlineKeyboardButton::url(text, parsed))
+}
+
+#[cfg(test)]
+mod tests {
+    use teloxide::types::InlineKeyboardButtonKind;
+
+    use super::simple_keyboard;
+
+    #[test]
+    fn simple_keyboard_hides_advanced_actions() {
+        let keyboard = simple_keyboard();
+        let callbacks = keyboard
+            .inline_keyboard
+            .iter()
+            .flatten()
+            .filter_map(|button| match &button.kind {
+                InlineKeyboardButtonKind::CallbackData(data) => Some(data.as_str()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert!(callbacks.contains(&"menu_search"));
+        assert!(!callbacks.contains(&"menu_groups"));
+        assert!(!callbacks.contains(&"menu_catalog"));
+        assert!(!callbacks.contains(&"menu_group_requests"));
+        assert!(!callbacks.contains(&"settings_nick"));
+    }
 }

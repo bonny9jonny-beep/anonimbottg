@@ -59,7 +59,9 @@ DATABASE_URL=postgres://user:password@host:5432/anon_bot cargo run
 
 ## Команды
 
-- `/start`, `/menu`, `/help`, `/profile`
+`/start` и `/menu` открывают простой экран; ники, группы и заявки доступны через «Дополнительно».
+
+- `/start`, `/menu`, `/help`, `/tutorial`, `/profile`
 - `/nick <ник>`, `/tag <тег>`, `/bio <текст>`
 - `/search`, `/next`, `/stop`, `/save`
 - `/saved`, `/open <public_id>`, `/alias <public_id> <имя>`, `/unsave <public_id>`

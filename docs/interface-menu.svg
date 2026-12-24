@@ -1,50 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="780" viewBox="0 0 920 780">
   <rect width="920" height="780" fill="#111827"/>
-  <text x="30" y="42" fill="#f9fafb" font-family="sans-serif" font-size="24" font-weight="bold">Макет интерфейса бота</text>
-  <text x="30" y="70" fill="#9ca3af" font-family="sans-serif" font-size="15">Схема меню и настроек чата, не скриншот Telegram</text>
+  <text x="30" y="42" fill="#f9fafb" font-family="sans-serif" font-size="24" font-weight="bold">Простой интерфейс бота</text>
+  <text x="30" y="70" fill="#9ca3af" font-family="sans-serif" font-size="15">Схема меню, не скриншот Telegram</text>
 
   <rect x="30" y="100" width="400" height="630" rx="28" fill="#1f2937" stroke="#4b5563" stroke-width="2"/>
   <text x="60" y="150" fill="#f9fafb" font-family="sans-serif" font-size="22" font-weight="bold">Главное меню</text>
-  <text x="60" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Выберите действие:</text>
+  <text x="60" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Только главное. Настройки не нужны.</text>
 
-  <rect x="60" y="210" width="340" height="48" rx="12" fill="#2563eb"/>
-  <text x="230" y="240" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Поиск собеседника</text>
-  <rect x="60" y="268" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="230" y="298" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Сохранённые</text>
-  <rect x="60" y="326" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="230" y="356" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Мои группы и каналы</text>
-  <rect x="60" y="384" width="165" height="48" rx="12" fill="#374151"/>
-  <text x="142" y="414" text-anchor="middle" fill="white" font-family="sans-serif" font-size="15">Каталог групп</text>
-  <rect x="235" y="384" width="165" height="48" rx="12" fill="#374151"/>
-  <text x="317" y="414" text-anchor="middle" fill="white" font-family="sans-serif" font-size="15">Заявки</text>
-  <rect x="60" y="442" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="230" y="472" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Групповой пост</text>
-  <rect x="60" y="500" width="165" height="48" rx="12" fill="#374151"/>
-  <text x="142" y="530" text-anchor="middle" fill="white" font-family="sans-serif" font-size="15">Мой профиль</text>
-  <rect x="235" y="500" width="165" height="48" rx="12" fill="#374151"/>
-  <text x="317" y="530" text-anchor="middle" fill="white" font-family="sans-serif" font-size="15">Настройки</text>
-  <rect x="60" y="558" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="230" y="588" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">Помощь</text>
-  <text x="60" y="650" fill="#9ca3af" font-family="sans-serif" font-size="14">/groups — мои чаты</text>
-  <text x="60" y="675" fill="#9ca3af" font-family="sans-serif" font-size="14">/post — публикация</text>
+  <rect x="60" y="215" width="340" height="58" rx="12" fill="#2563eb"/>
+  <text x="230" y="251" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">💬 Найти собеседника</text>
+  <rect x="60" y="293" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="230" y="329" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">❤️ Сохранённые</text>
+  <rect x="60" y="371" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="230" y="407" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">📢 Анонимный пост</text>
+  <rect x="60" y="449" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="230" y="485" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">ℹ️ Как это работает</text>
+  <rect x="60" y="527" width="340" height="58" rx="12" fill="#6b7280"/>
+  <text x="230" y="563" text-anchor="middle" fill="white" font-family="sans-serif" font-size="17">⚙️ Дополнительно</text>
+  <text x="60" y="650" fill="#9ca3af" font-family="sans-serif" font-size="14">Ник, группа и заявка для старта не нужны.</text>
 
   <rect x="490" y="100" width="400" height="630" rx="28" fill="#1f2937" stroke="#4b5563" stroke-width="2"/>
-  <text x="520" y="150" fill="#f9fafb" font-family="sans-serif" font-size="22" font-weight="bold">Настройки чата</text>
-  <text x="520" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Только для владельца чата:</text>
+  <text x="520" y="150" fill="#f9fafb" font-family="sans-serif" font-size="22" font-weight="bold">Дополнительно</text>
+  <text x="520" y="180" fill="#9ca3af" font-family="sans-serif" font-size="15">Сложное спрятано отсюда:</text>
 
-  <rect x="520" y="210" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="690" y="240" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Подпись: ник / аноним</text>
-  <rect x="520" y="268" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="690" y="298" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Кнопка ЛС автору: ВКЛ/ВЫКЛ</text>
-  <rect x="520" y="326" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="690" y="356" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Тема форума по умолчанию</text>
-  <rect x="520" y="384" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="690" y="414" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Пригласить соавтора</text>
-  <rect x="520" y="442" width="340" height="48" rx="12" fill="#374151"/>
-  <text x="690" y="472" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Отвязать чат</text>
-  <rect x="520" y="500" width="340" height="48" rx="12" fill="#6b7280"/>
-  <text x="690" y="530" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Назад к моим чатам</text>
+  <rect x="520" y="215" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="690" y="251" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Мои группы и каналы</text>
+  <rect x="520" y="293" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="690" y="329" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Каталог и заявки</text>
+  <rect x="520" y="371" width="340" height="58" rx="12" fill="#374151"/>
+  <text x="690" y="407" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">Ник, тег и статус</text>
+  <rect x="520" y="449" width="340" height="58" rx="12" fill="#6b7280"/>
+  <text x="690" y="485" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">← Простое меню</text>
 
-  <text x="520" y="590" fill="#9ca3af" font-family="sans-serif" font-size="14">Пост: preview → настройки → опубликовать.</text>
-  <text x="520" y="615" fill="#9ca3af" font-family="sans-serif" font-size="14">Public UUID используется вместо реального ID.</text>
+  <text x="520" y="590" fill="#9ca3af" font-family="sans-serif" font-size="14">Основные функции не удалены.</text>
+  <text x="520" y="615" fill="#9ca3af" font-family="sans-serif" font-size="14">Они просто не мешают новичкам.</text>
 </svg>

@@ -23,7 +23,16 @@ pub async fn menu_command(state: &AppState, message: &Message) -> Result<(), App
     let user = ensure_user(state, from).await?;
     state.pending.lock().await.remove(&user.id);
     state.post_drafts.lock().await.remove(&user.id);
-    show_main(state, &user, message.chat.id).await
+    show_simple(state, message.chat.id).await
+}
+
+pub async fn show_simple(state: &AppState, chat_id: ChatId) -> Result<(), AppError> {
+    state
+        .bot
+        .send_message(chat_id, "Главное меню\nЧто сделать?")
+        .reply_markup(ui::simple_keyboard())
+        .await?;
+    Ok(())
 }
 
 pub async fn show_main(state: &AppState, user: &UserRow, chat_id: ChatId) -> Result<(), AppError> {
@@ -71,7 +80,8 @@ pub async fn callback(state: &AppState, query: &CallbackQuery) -> Result<(), App
     };
 
     match data {
-        "menu_back" => show_main(state, &user, chat_id).await,
+        "menu_back" | "menu_simple" => show_simple(state, chat_id).await,
+        "menu_more" => show_main(state, &user, chat_id).await,
         "menu_search" => dialog::search_for_user(state, &user, chat_id).await,
         "menu_saved" => saved::list_for_user(state, &user, chat_id).await,
         "menu_groups" => managed::list_for_user(state, &user, chat_id).await,

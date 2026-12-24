@@ -17,7 +17,7 @@ use crate::{
 
 pub const TUTORIAL: &str = include_str!("../../docs/TUTORIAL.md");
 
-pub const HELP: &str = "Анонимный бот:\n/search — начать поиск\n/next — следующий собеседник\n/stop — завершить диалог\n/nick <ник> — изменить ник\n/tag <тег> — изменить тег\n/bio <текст> — статус\n/saved — сохранённые\n/open <public_id> — открыть сохранённый диалог\n/groups — мои группы и каналы\n/post [nick|anon] [thread:ID] текст — пост в выбранный чат (алиас /group)\n/catalog — каталог групп\n/joingroup <public_id> — заявка в catalog-группу\n/grouprequests — заявки для администратора\n/cgroup <public_id> [nick|anon] текст — пост в catalog-группу\n/dm <public_id> — пригласить в ЛС\n/profile — моя анонимная карточка\n/menu — главное меню\n/tutorial — как пользоваться ботом\n\nBotFather: Allow Groups → Turn groups on. Для канала нужен Post messages.";
+pub const HELP: &str = "Начните с кнопки «Найти собеседника» или /search.\n/saved — сохранённые.\n/post — анонимный пост.\n/tutorial — простой гайд.\n/menu — кнопки.\n\nНики, группы и заявки спрятаны в «Дополнительно».";
 
 pub async fn start(
     state: &AppState,
@@ -38,7 +38,7 @@ pub async fn start(
         return super::managed::redeem_invite(state, message, &user, &payload[9..]).await;
     }
     state.pending.lock().await.remove(&user.id);
-    super::menu::show_main(state, &user, message.chat.id).await
+    super::menu::show_simple(state, message.chat.id).await
 }
 
 pub async fn profile(state: &AppState, message: &Message) -> Result<(), AppError> {
@@ -80,7 +80,7 @@ pub async fn help_for_user(state: &AppState, chat_id: ChatId) -> Result<(), AppE
     state
         .bot
         .send_message(chat_id, HELP)
-        .reply_markup(ui::main_keyboard())
+        .reply_markup(ui::simple_keyboard())
         .await?;
     Ok(())
 }
@@ -93,7 +93,7 @@ pub async fn tutorial_for_user(state: &AppState, chat_id: ChatId) -> Result<(), 
     state
         .bot
         .send_message(chat_id, TUTORIAL)
-        .reply_markup(ui::main_keyboard())
+        .reply_markup(ui::simple_keyboard())
         .await?;
     Ok(())
 }

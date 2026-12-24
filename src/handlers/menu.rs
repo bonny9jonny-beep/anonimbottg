@@ -80,6 +80,7 @@ pub async fn callback(state: &AppState, query: &CallbackQuery) -> Result<(), App
         "menu_profile" => profile::profile_for_user(state, &user, chat_id).await,
         "menu_settings" => show_settings(state, &user, chat_id).await,
         "menu_help" => profile::help_for_user(state, chat_id).await,
+        "menu_tutorial" => profile::tutorial_for_user(state, chat_id).await,
         "menu_group" => {
             state
                 .bot

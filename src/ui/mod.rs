@@ -25,7 +25,10 @@ pub fn main_keyboard() -> InlineKeyboardMarkup {
             InlineKeyboardButton::callback("Мой профиль", "menu_profile"),
             InlineKeyboardButton::callback("Настройки", "menu_settings"),
         ],
-        vec![InlineKeyboardButton::callback("Помощь", "menu_help")],
+        vec![
+            InlineKeyboardButton::callback("Как это работает", "menu_tutorial"),
+            InlineKeyboardButton::callback("Помощь", "menu_help"),
+        ],
     ])
 }
 

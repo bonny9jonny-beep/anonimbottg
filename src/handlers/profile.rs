@@ -15,7 +15,7 @@ use crate::{
     ui,
 };
 
-pub const HELP: &str = "Анонимный бот:\n/search — начать поиск\n/next — следующий собеседник\n/stop — завершить диалог\n/nick <ник> — изменить ник\n/tag <тег> — изменить тег\n/bio <текст> — статус\n/saved — сохранённые\n/open <public_id> — открыть сохранённый диалог\n/group [nick|anon] [thread:ID] текст — пост в группу\n/dm <public_id> — пригласить в ЛС\n/profile — моя анонимная карточка\n/menu — главное меню";
+pub const HELP: &str = "Анонимный бот:\n/search — начать поиск\n/next — следующий собеседник\n/stop — завершить диалог\n/nick <ник> — изменить ник\n/tag <тег> — изменить тег\n/bio <текст> — статус\n/saved — сохранённые\n/open <public_id> — открыть сохранённый диалог\n/groups — мои группы и каналы\n/post [nick|anon] [thread:ID] текст — пост в выбранный чат (алиас /group)\n/catalog — каталог групп\n/joingroup <public_id> — заявка в catalog-группу\n/grouprequests — заявки для администратора\n/cgroup <public_id> [nick|anon] текст — пост в catalog-группу\n/dm <public_id> — пригласить в ЛС\n/profile — моя анонимная карточка\n/menu — главное меню\n\nBotFather: Allow Groups → Turn groups on. Для канала нужен Post messages.";
 
 pub async fn start(
     state: &AppState,
@@ -28,6 +28,12 @@ pub async fn start(
     let user = ensure_user(state, from).await?;
     if let Some(payload) = args.filter(|args| args.starts_with("to_")) {
         return super::dm_anon::open_deep_link(state, message, &user, &payload[3..]).await;
+    }
+    if let Some(payload) = args.filter(|args| args.starts_with("p_")) {
+        return super::managed::open_post_deep_link(state, message, &user, &payload[2..]).await;
+    }
+    if let Some(payload) = args.filter(|args| args.starts_with("joinchat_")) {
+        return super::managed::redeem_invite(state, message, &user, &payload[9..]).await;
     }
     state.pending.lock().await.remove(&user.id);
     super::menu::show_main(state, &user, message.chat.id).await

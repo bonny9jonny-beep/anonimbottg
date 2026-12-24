@@ -12,6 +12,7 @@ pub struct UserRow {
     pub nickname: String,
     pub tag: String,
     pub bio: String,
+    pub active_managed_chat_id: Option<i64>,
 }
 
 #[derive(Debug, Clone)]
@@ -58,7 +59,7 @@ pub async fn ensure_user(db: &Db, telegram_id: i64) -> Result<UserRow, AppError>
 
 pub async fn get_by_telegram_id(db: &Db, telegram_id: i64) -> Result<Option<UserRow>, AppError> {
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT id, telegram_id, public_id, nickname, tag, bio FROM users WHERE telegram_id = $1",
+        "SELECT id, telegram_id, public_id, nickname, tag, bio, active_managed_chat_id FROM users WHERE telegram_id = $1",
     )
     .bind(telegram_id)
     .fetch_optional(db)
@@ -68,7 +69,7 @@ pub async fn get_by_telegram_id(db: &Db, telegram_id: i64) -> Result<Option<User
 
 pub async fn get_by_id(db: &Db, id: i64) -> Result<Option<UserRow>, AppError> {
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT id, telegram_id, public_id, nickname, tag, bio FROM users WHERE id = $1",
+        "SELECT id, telegram_id, public_id, nickname, tag, bio, active_managed_chat_id FROM users WHERE id = $1",
     )
     .bind(id)
     .fetch_optional(db)
@@ -78,7 +79,7 @@ pub async fn get_by_id(db: &Db, id: i64) -> Result<Option<UserRow>, AppError> {
 
 pub async fn get_by_public_id(db: &Db, public_id: &str) -> Result<Option<UserRow>, AppError> {
     let user = sqlx::query_as::<_, UserRow>(
-        "SELECT id, telegram_id, public_id, nickname, tag, bio FROM users WHERE public_id = $1",
+        "SELECT id, telegram_id, public_id, nickname, tag, bio, active_managed_chat_id FROM users WHERE public_id = $1",
     )
     .bind(public_id)
     .fetch_optional(db)
@@ -117,7 +118,7 @@ pub async fn set_bio(db: &Db, id: i64, bio: &str) -> Result<(), AppError> {
 
 pub async fn list_all(db: &Db) -> Result<Vec<UserRow>, AppError> {
     let users = sqlx::query_as::<_, UserRow>(
-        "SELECT id, telegram_id, public_id, nickname, tag, bio FROM users ORDER BY id",
+        "SELECT id, telegram_id, public_id, nickname, tag, bio, active_managed_chat_id FROM users ORDER BY id",
     )
     .fetch_all(db)
     .await?;

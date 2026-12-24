@@ -15,7 +15,7 @@ use tracing_subscriber::EnvFilter;
 use crate::{
     config::Config,
     error::AppError,
-    handlers::{callbacks, commands},
+    handlers::{callbacks, commands, managed},
     state::AppState,
 };
 
@@ -31,6 +31,7 @@ async fn main() -> Result<()> {
     let state = Arc::new(AppState::new(bot.clone(), config, database));
 
     let handler = dptree::entry()
+        .branch(Update::filter_my_chat_member().endpoint(managed::chat_member_updated))
         .branch(
             Update::filter_message()
                 .filter_command::<commands::Command>()
